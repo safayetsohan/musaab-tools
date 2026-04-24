@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <title id="page-title">MUSAAB | Cloud Portal</title>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <style>
+                :root {
+                    --primary: #6366f1;
+                    --accent: #a855f7;
+                    --success: #10b981;
+                    --danger: #ef4444;
+                    --bg: #0f172a;
+                    --card: #1e293b;
+                    --text: #f8fafb;
+                    --text-light: #94a3b8;
+                    --border: #334155;
+                    --warning: #f59e0b;
+                }
+
+                body.light-mode {
+                    --bg: #f8fafc;
+                    --card: #ffffff;
+                    --text: #1e293b;
+                    --text-light: #64748b;
+                    --border: #e2e8f0;
+                }
+
+                /* Loading Overlay Style */
+                #loading-overlay {
+                    position: fixed; inset: 0; background: rgba(0,0,0,0.7); 
+                    display: none; flex-direction: column; justify-content: center; 
+                    align-items: center; z-index: 20000; backdrop-filter: blur(5px);
+                }
+                .spinner {
+                    width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.1);
+                    border-top-color: var(--primary); border-radius: 50%;
+                    animation: spin 1s linear infinite; margin-bottom: 15px;
+                }
+                @keyframes spin { to { transform: rotate(360deg); } }
+
+                #login-screen { position: fixed; inset: 0; background: #080808; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10000; }
+                .header-login { display: flex; align-items: center; font-size: 45px; font-weight: 900; margin-bottom: 40px; }
+                .musaab-logo { text-transform: uppercase; margin-right: 20px; background: linear-gradient(#fff,#888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+                .zoom-box { position: relative; width: 140px; height: 60px; display: flex; align-items: center; color: #0fc; }
+                .zoom-box span { position: absolute; opacity: 0; text-shadow: 0 0 20px rgba(0,255,204,.4); animation: z 4s infinite linear; }
+                .zoom-box span:nth-child(2) { animation-delay: 2s; }
+                @keyframes z { 0% { transform: scale(.4); opacity: 0; filter: blur(8px); } 5%, 45% { transform: scale(1); opacity: 1; filter: blur(0); } 50% { transform: scale(1.5); opacity: 0; filter: blur(8px); } 100% { opacity: 0; } }
+                .login-card { background: #111; padding: 40px 30px; border-radius: 20px; border: 1px solid #222; width: 350px; text-align: center; box-shadow: 0 20px 50px #000; }
+                .login-card h2 { margin-bottom: 20px; font-size: 18px; color: #888; font-weight: 400; }
+                .login-card input, .login-card button { width: 100%; padding: 14px; border-radius: 10px; border: none; transition: .3s; outline: none; }
+                .login-card input { margin: 12px 0; background: #1a1a1a; border: 1px solid #333; color: #fff; }
+                .login-card input:focus { border-color: #0fc; }
+                .login-card button { background: #0fc; color: #000; font-weight: 700; margin-top: 15px; cursor: pointer; text-transform: uppercase; }
+
+                * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+                input, textarea, select { user-select: text; }
+                body { background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+                .animate { animation: fadeInDown 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+                @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+                #main-menu { padding: 40px 20px; }
+                .welcome-text { text-align: center; margin-bottom: 30px; }
+                .welcome-text h2 { margin: 0; font-size: 24px; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+                .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; max-width: 600px; margin: 0 auto; }
+                .dept-card { background: var(--card); border-radius: 28px; padding: 25px 15px; border: 1px solid var(--border); text-align: center; cursor: pointer; transition: all 0.4s; display: flex; flex-direction: column; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+                .dept-card:hover { transform: translateY(-8px); box-shadow: 0 20px 30px rgba(99,102,241,0.15); border-color: var(--primary); }
+                .dept-card h3 { margin: 0; font-size: 14px; font-weight: 700; }
+                .dept-card .icon-circle { width: 55px; height: 55px; background: var(--bg); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+
+                .top-nav { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+                .branding h1 { font-size: 17px; font-weight: 800; margin: 0; color: var(--primary); cursor: pointer; }
+                input, select { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); outline: none; font-size: 14px; }
+                .btn { padding: 14px; border-radius: 14px; border: none; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+                .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; }
+                .btn-outline { background: var(--card); border: 1.2px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 10px; font-size: 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+                .btn-outline.active { background: var(--primary); color: white; border-color: var(--primary); }
+                .glass-card { background: var(--card); border-radius: 24px; border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+
+                .filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 15px; background: rgba(0,0,0,0.05); padding: 10px; border-radius: 15px; }
+                .filter-row input { width: auto; flex: 1; min-width: 120px; padding: 8px 12px; }
+
+                .warning-box { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--warning); border-radius: 12px; padding: 10px; margin-bottom: 15px; display: none; align-items: center; gap: 10px; color: var(--warning); font-size: 12px; font-weight: 600; }
+
+                .form-group { margin-bottom: 15px; text-align: left; position: relative; }
+                .form-label { display: block; font-size: 10px; font-weight: 700; color: var(--text-light); margin-bottom: 5px; }
+                .type-toggle { display: flex; background: var(--bg); padding: 4px; border-radius: 12px; gap: 4px; }
+                .sw-btn { flex: 1; border: none; padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 12px; background: transparent; color: var(--text-light); }
+                .sw-btn.active.col { background: var(--success); color: white; }
+                .sw-btn.active.pay { background: var(--danger); color: white; }
+
+                .table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; border-radius: 10px; border: 1px solid var(--border); max-height: 500px; overflow-y: auto; }
+                table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 650px; }
+                th { text-align: left; padding: 12px; background: var(--bg); color: var(--text-light); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+                td { padding: 12px; border-bottom: 1px solid var(--border); }
+
+                #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:white; padding:10px 20px; border-radius:10px; font-size:12px; display:none; z-index:11000; }
+                #confirm-modal, #wipe-modal, #shown-modal, #edit-modal, #admin-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 5000; align-items: center; justify-content: center; padding: 20px; }
+                .floating-home { position: fixed; bottom: 25px; right: 25px; width: 55px; height: 55px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 10px 25px rgba(99,102,241,0.4); cursor: pointer; z-index: 999; border: none; }
+                .act-btn { background:none; border:none; cursor:pointer; font-size:14px; padding: 5px; }
+                .sum-box { display: flex; gap: 10px; margin-bottom: 15px; }
+                .sum-card { flex: 1; padding: 10px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
+                .sum-val { font-size: 14px; font-weight: 800; display: block; }
+                .sum-lab { font-size: 10px; color: var(--text-light); font-weight: 700; }
+                .suggestions { position: absolute; top: 100%; left: 0; right: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; z-index: 1000; max-height: 200px; overflow-y: auto; display: none; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+                .suggestion-item { padding: 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text); }
+                .suggestion-item:hover, .suggestion-item.active { background: var(--primary); color: white; }
+
+                .admin-tabs { display: flex; gap: 5px; margin-bottom: 10px; }
+                .admin-tab-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text-light); cursor: pointer; font-size: 11px; font-weight: 600; }
+                .admin-tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+                /* MODIFIED PDF styles for full data & printing */
+                .pdf-container { padding: 30px; color: #000 !important; background: white !important; width: 100%; }
+                .pdf-container table { width: 100%; border-collapse: collapse; margin-top: 15px; color: #000 !important; table-layout: auto; }
+                .pdf-container th, .pdf-container td { border: 1px solid #000 !important; padding: 10px; font-size: 11px; text-align: left; word-break: break-word; }
+                .pdf-container th { background: #f2f2f2 !important; font-weight: bold; }
+                .pdf-container .pdf-title { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+
+                /* FIXED QUEUE BOX STYLES */
+                .queue-container {
+                    display: flex;
+                    flex-direction: column;
+                    height: 100%;
+                    max-height: 600px;
+                }
+                .queue-scroll {
+                    flex-grow: 1;
+                    overflow-y: auto;
+                    padding-right: 5px;
+                    margin-top: 10px;
+                }
+                .queue-scroll::-webkit-scrollbar { width: 4px; }
+                .queue-scroll::-webkit-scrollbar-track { background: transparent; }
+                .queue-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+                .entry-grid {
+                    display: grid; 
+                    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+                    gap: 20px;
+                    align-items: start;
+                }
+        </style>
+</head>
+<body onload="checkLogin(); applyTheme();" oncontextmenu="return false;">
+
+<div id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="color: white; font-weight: 700; letter-spacing: 1px;">PROCESSING...</div>
+</div>
+
+<div id="login-screen">
+    <div class="header-login">
+        <div class="musaab-logo">Musaab</div>
+        <div class="zoom-box"><span>Tools</span><span>Wire</span></div>
+    </div>
+    <div class="login-card">
+        <h2>Secure Login</h2>
+        <form onsubmit="doLogin(event)">
+            <input type="text" id="u" placeholder="Username" required>
+            <input type="password" id="p" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+    </div>
+</div>
+
+<div id="nav-bar" class="top-nav" style="display:none;">
+        <div class="branding" onclick="showMenu()"><h1 id="brand-name">MUSAAB</h1></div>
+        <div style="display: flex; gap: 8px;">
+                <button class="btn-outline" onclick="toggleTheme()">🌓</button>
+                <button class="btn-outline" style="color:var(--danger);" onclick="logout()">🔒</button>
+        </div>
+</div>
+
+<button id="float-home" class="floating-home" style="display:none;" onclick="showMenu()">🏠</button>
+
+<div id="main-menu" class="animate" style="display:none;">
+        <div class="welcome-text">
+                <h2 id="welcome-msg">Welcome Back!</h2>
+        </div>
+        <div class="menu-grid">
+                <a href="#" class="dept-card" onclick="showApp('ps'); return false;">
+                        <div class="icon-circle">🛒</div>
+                        <h3>Purchase & Sale</h3>
+                </a>
+                <a href="#" class="dept-card" onclick="showApp('cp'); return false;">
+                        <div class="icon-circle">💰</div>
+                        <h3>Collection & Payment</h3>
+                </a>
+                <a href="#" class="dept-card" onclick="openAdmin(); return false;">
+                        <div class="icon-circle">⚙️</div>
+                        <h3>Admin Panel</h3>
+                </a>
+        </div>
+</div>
+
+<div id="app" style="display:none; padding: 15px; max-width: 1100px; margin: 0 auto;">
+        <div style="display: flex; gap: 8px; margin-bottom: 20px; justify-content: center;">
+                <a href="#" id="b1" class="btn-outline" onclick="tab('ent'); return false;">Entry</a>
+                <a href="#" id="b2" class="btn-outline" onclick="tab('rep'); return false;">Reports</a>
+                <a href="#" id="b3" class="btn-outline" onclick="tab('fin'); return false;">Final Report</a>
+        </div>
+
+        <div id="ent">
+                <div class="entry-grid">
+                        <div class="glass-card animate">
+                                <h3 id="form-title" style="margin-top:0;">Entry</h3>
+                                <div class="form-group"><label class="form-label">Date</label><input type="date" id="date"></div>
+                                <div class="form-group"><label class="form-label">Type</label>
+                                        <div class="type-toggle">
+                                                <button id="tCol" class="sw-btn col active" onclick="setType('type1')">COLLECTION</button>
+                                                <button id="tPay" class="sw-btn pay" onclick="setType('type2')">PAYMENT</button>
+                                        </div>
+                                </div>
+                                <div id="sl-field" style="display:none;"><div class="form-group"><label class="form-label">SL No</label><input type="number" id="sl" placeholder="Auto Serial" readonly></div></div>
+                                <div class="form-group">
+                                    <label class="form-label">Party Name (Select from list)</label>
+                                    <input type="text" id="name-input" placeholder="Type Party Name..." autocomplete="off">
+                                    <div id="party-suggestions" class="suggestions"></div>
+                                </div>
+                                <div id="extra-fields" style="display:none;">
+                                        <div class="form-group">
+                                            <label class="form-label">Item Name (Select from list)</label>
+                                            <input type="text" id="item-input" placeholder="Type Product Name..." autocomplete="off">
+                                            <div id="item-suggestions" class="suggestions"></div>
+                                        </div>
+                                        <div style="display:flex; gap:10px;">
+                                                <div class="form-group" style="flex:1;"><label class="form-label">Qty</label><input type="number" id="qty" placeholder="0" oninput="calcPS()"></div>
+                                                <div class="form-group" style="flex:1;"><label class="form-label">Rate</label><input type="number" id="rate" placeholder="0.00" oninput="calcPS()"></div>
+                                        </div>
+                                </div>
+                                <div class="form-group"><label class="form-label">Total Amount</label><input type="number" id="amt" placeholder="0.00" onkeydown="if(event.key==='Enter') add()"></div>
+                                <div class="form-group"><label class="form-label">Remarks</label><input type="text" id="com" placeholder="Notes" onkeydown="if(event.key==='Enter') add()"></div>
+                                <button class="btn btn-primary" onclick="add()">+ ADD TO QUEUE</button>
+                        </div>
+
+                        <div class="glass-card animate queue-container" style="animation-delay:0.1s;">
+                                <h3 style="margin-top:0;">Sync Queue</h3>
+                                <div id="d-list" class="queue-scroll"></div>
+                                <button id="sync-btn" class="btn btn-primary" style="display:none; background:var(--success); margin-top:15px; flex-shrink: 0;" onclick="sync()">🚀 SYNC ALL</button>
+                        </div>
+                </div>
+        </div>
+
+        <div id="rep" style="display:none;">
+                <div id="warning-cp" class="warning-box">⚠️ Pending CP: <span id="pending-dates-cp">...</span></div>
+
+                <div id="cp-report-area" style="display:none;">
+                        <div class="glass-card">
+                                <div class="sum-box">
+                                        <div class="sum-card"><span class="sum-lab">TOTAL COLLECTION</span><span id="tot-col" class="sum-val" style="color:var(--success)">0.00</span></div>
+                                        <div class="sum-card"><span class="sum-lab">TOTAL PAYMENT</span><span id="tot-pay" class="sum-val" style="color:var(--danger)">0.00</span></div>
+                                </div>
+                                <h3 style="margin-bottom:10px;">CP Report Filters</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-cp-from" onchange="filterData('cp')">
+                                        <span>to</span>
+                                        <input type="date" id="f-cp-to" onchange="filterData('cp')">
+                                        <input type="text" placeholder="Search Party..." onkeyup="filterData('cp')" id="f-cp-search">
+                                        <button class="btn-outline" onclick="showShownData('cp')">👁️</button>
+                                        <button class="btn-outline" onclick="getPDF('cp-pdf-box', 'CP_Report')">📥</button>
+                                </div>
+                                <div id="cp-pdf-box" class="table-wrap"><table><thead><tr><th>DATE</th><th>NAME</th><th style="color:var(--success)">COL</th><th style="color:var(--danger)">PAY</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="cp-list"></tbody></table></div>
+                        </div>
+                </div>
+
+                <div id="ps-report-area" style="display:none;">
+                        <div id="warning-pur" class="warning-box">⚠️ Pending Purchase: <span id="pending-dates-pur">...</span></div>
+                        <div class="glass-card">
+                                <h3 style="margin:0 0 10px 0; color:var(--success);">Purchase Report</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-pur-from" onchange="filterData('pur')">
+                                        <span>to</span>
+                                        <input type="date" id="f-pur-to" onchange="filterData('pur')">
+                                        <input type="text" placeholder="Search SL/Party..." onkeyup="filterData('pur')" id="f-pur-search">
+                                        <button class="btn-outline" onclick="showShownData('pur')">👁️</button>
+                                        <button class="btn-outline" onclick="getPDF('pur-pdf-box', 'Purchase_Report')">📥</button>
+                                </div>
+                                <div id="pur-pdf-box" class="table-wrap"><table><thead><tr><th>SL</th><th>DATE</th><th>ITEM</th><th>QTY</th><th>RATE</th><th>TOTAL</th><th>PARTY</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="pur-list"></tbody></table></div>
+                        </div>
+
+                        <div id="warning-sale" class="warning-box">⚠️ Pending Sale: <span id="pending-dates-sale">...</span></div>
+                        <div class="glass-card">
+                                <h3 style="margin:0 0 10px 0; color:var(--danger);">Sale Report</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-sale-from" onchange="filterData('sale')">
+                                        <span>to</span>
+                                        <input type="date" id="f-sale-to" onchange="filterData('sale')">
+                                        <input type="text" placeholder="Search SL/Party..." onkeyup="filterData('sale')" id="f-sale-search">
+                                        <button class="btn-outline" onclick="showShownData('sale')">👁️</button>
+                                        <button class="btn-outline" onclick="getPDF('sale-pdf-box', 'Sale_Report')">📥</button>
+                                </div>
+                                <div id="sale-pdf-box" class="table-wrap"><table><thead><tr><th>SL</th><th>DATE</th><th>ITEM</th><th>QTY</th><th>RATE</th><th>TOTAL</th><th>PARTY</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="sale-list"></tbody></table></div>
+                        </div>
+                </div>
+        </div>
+
+        <div id="fin" style="display:none;">
+                <div id="fin-cp-area" style="display:none;">
+                        <div class="glass-card">
+                                <div class="sum-box">
+                                        <div class="sum-card"><span class="sum-lab">TOTAL COLLECTION</span><span id="tot-fcp-col" class="sum-val" style="color:var(--success)">0.00</span></div>
+                                        <div class="sum-card"><span class="sum-lab">TOTAL PAYMENT</span><span id="tot-fcp-pay" class="sum-val" style="color:var(--danger)">0.00</span></div>
+                                </div>
+                                <h3 style="margin:0 0 10px 0; color:var(--primary);">Final CP Report</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-fcp-from" onchange="filterData('finCP')">
+                                        <span>to</span>
+                                        <input type="date" id="f-fcp-to" onchange="filterData('finCP')">
+                                        <input type="text" placeholder="Search Party..." onkeyup="filterData('finCP')" id="f-fcp-search">
+                                        <button class="btn-outline" onclick="getPDF('fin-cp-pdf-box', 'Final_CP')">📥</button>
+                                        <button class="btn-outline" style="color:var(--danger);" onclick="openWipe('cp', 'Final CP')">🔥</button>
+                                </div>
+                                <div id="fin-cp-pdf-box" class="table-wrap"><table><thead><tr><th>DATE</th><th>NAME</th><th>TYPE</th><th>AMOUNT</th><th>REMARKS</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="final-cp-list"></tbody></table></div>
+                        </div>
+                </div>
+
+                <div id="fin-ps-area" style="display:none;">
+                        <div class="glass-card">
+                                <h3 style="margin:0 0 10px 0; color:var(--success);">Final Purchase</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-fpur-from" onchange="filterData('finPur')">
+                                        <span>to</span>
+                                        <input type="date" id="f-fpur-to" onchange="filterData('finPur')">
+                                        <input type="text" placeholder="Search SL..." onkeyup="filterData('finPur')" id="f-fpur-search">
+                                        <button class="btn-outline" onclick="getPDF('fin-pur-pdf-box', 'Final_Purchase')">📥</button>
+                                        <button class="btn-outline" style="color:var(--danger);" onclick="openWipe('pur', 'Final Purchase')">🔥</button>
+                                </div>
+                                <div id="fin-pur-pdf-box" class="table-wrap"><table><thead><tr><th>SL</th><th>DATE</th><th>ITEM</th><th>QTY</th><th>RATE</th><th>TOTAL</th><th>PARTY</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="final-pur-list"></tbody></table></div>
+                        </div>
+                        <div class="glass-card">
+                                <h3 style="margin:0 0 10px 0; color:var(--danger);">Final Sale</h3>
+                                <div class="filter-row">
+                                        <input type="date" id="f-fsale-from" onchange="filterData('finSale')">
+                                        <span>to</span>
+                                        <input type="date" id="f-fsale-to" onchange="filterData('finSale')">
+                                        <input type="text" placeholder="Search SL..." onkeyup="filterData('finSale')" id="f-fsale-search">
+                                        <button class="btn-outline" onclick="getPDF('fin-sale-pdf-box', 'Final_Sale')">📥</button>
+                                        <button class="btn-outline" style="color:var(--danger);" onclick="openWipe('sale', 'Final Sale')">🔥</button>
+                                </div>
+                                <div id="fin-sale-pdf-box" class="table-wrap"><table><thead><tr><th>SL</th><th>DATE</th><th>ITEM</th><th>QTY</th><th>RATE</th><th>TOTAL</th><th>PARTY</th><th class="pdf-hide">ACT</th></tr></thead><tbody id="final-sale-list"></tbody></table></div>
+                        </div>
+                </div>
+        </div>
+</div>
+
+<div id="admin-modal">
+        <div class="glass-card" style="width:100%; max-width:400px;">
+                <h3 style="margin-top:0;">Admin Panel</h3>
+                <div class="admin-tabs">
+                    <button id="tab-p" class="admin-tab-btn active" onclick="switchAdmin('p')">PARTIES</button>
+                    <button id="tab-i" class="admin-tab-btn" onclick="switchAdmin('i')">ITEMS</button>
+                </div>
+                <div id="admin-p-area">
+                    <div class="form-group"><input type="text" id="admin-p-name" placeholder="New Party Name"></div>
+                    <button class="btn btn-primary" onclick="addAdminData('parties')">ADD PARTY</button>
+                    <div id="party-list" style="max-height: 200px; overflow-y: auto; margin-top:15px; border: 1px solid var(--border); border-radius: 10px;"></div>
+                </div>
+                <div id="admin-i-area" style="display:none;">
+                    <div class="form-group"><input type="text" id="admin-i-name" placeholder="New Item Name"></div>
+                    <button class="btn btn-primary" onclick="addAdminData('items')">ADD ITEM</button>
+                    <div id="item-list" style="max-height: 200px; overflow-y: auto; margin-top:15px; border: 1px solid var(--border); border-radius: 10px;"></div>
+                </div>
+                <button class="btn btn-outline" style="margin-top:15px" onclick="document.getElementById('admin-modal').style.display='none'">CLOSE</button>
+        </div>
+</div>
+
+<div id="edit-modal">
+        <div class="glass-card" style="width:100%; max-width:400px;">
+                <h3>Edit Data</h3>
+                <input type="hidden" id="edit-id">
+                <div class="form-group"><label>Date</label><input type="date" id="e-date"></div>
+                <div id="e-sl-group" class="form-group"><label>SL No</label><input type="number" id="e-sl"></div>
+                <div class="form-group"><label>Name</label><input type="text" id="e-name-input"></div>
+                <div id="e-ps-group" style="display:none;">
+                        <div class="form-group"><label>Item</label><input type="text" id="e-item"></div>
+                        <div style="display:flex; gap:10px;">
+                                <div class="form-group" style="flex:1;"><label>Qty</label><input type="number" id="e-qty" oninput="calcEditPS()"></div>
+                                <div class="form-group" style="flex:1;"><label>Rate</label><input type="number" id="e-rate" oninput="calcEditPS()"></div>
+                        </div>
+                </div>
+                <div class="form-group"><label>Amount</label><input type="number" id="e-amt"></div>
+                <div class="form-group"><label>Remarks</label><input type="text" id="e-com"></div>
+                <div style="display:flex; gap:10px;">
+                        <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('edit-modal').style.display='none'">Cancel</button>
+                        <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">SAVE</button>
+                </div>
+        </div>
+</div>
+
+<div id="confirm-modal"><div class="glass-card" style="width:100%; max-width:320px; text-align:center;"><h3>Delete?</h3><div style="display:flex; gap:10px; margin-top:20px;"><button class="btn btn-outline" style="flex:1" onclick="closeConfirm()">No</button><button id="confirm-del-btn" class="btn btn-primary" style="flex:1; background:var(--danger);">Yes</button></div></div></div>
+
+<div id="wipe-modal">
+        <div class="glass-card" style="width:100%; max-width:340px; text-align:center;">
+                <h3 id="wipe-title">Wipe?</h3>
+                <input type="password" id="wP" placeholder="Password" style="margin:10px 0;" onkeydown="if(event.key==='Enter') confirmWipe()">
+                <div style="display:flex; gap:10px;">
+                        <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('wipe-modal').style.display='none'">Exit</button>
+                        <button class="btn btn-primary" style="flex:1; background:var(--danger);" onclick="confirmWipe()">WIPE</button>
+                </div>
+        </div>
+</div>
+
+<div id="shown-modal">
+        <div class="glass-card" style="width:95%; max-width:900px; max-height:80vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items: center;">
+                        <h3 id="shown-title" style="margin:0;">Shown Data</h3>
+                        <button class="btn-outline" onclick="document.getElementById('shown-modal').style.display='none'">Close</button>
+                </div>
+                <div id="shown-pdf-box" class="table-wrap"><table><thead><tr id="shown-head"></tr></thead><tbody id="shown-list"></tbody></table></div>
+                <button id="final-submit-btn" class="btn btn-primary" style="background:var(--success); margin-top:20px;">🚀 SUBMIT TO FINAL REPORT</button>
+        </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CFG = {
+    "tools": { name: "MUSAAB TOOLS", p: "123", db: "https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/musaabTools" },
+    "wire": { name: "MUSAAB WIRE", p: "456", db: "https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/musaabWire" }
+};
+
+let user, currentModule = 'cp', mode = 'type1', drafts = [], deleteId = null, deletePath = '', wipeTarget = '', currentShownType = '';
+let partyCache = [], itemCache = [];
+let cacheData = { cp: [], pur: [], sale: [], finCP: [], finPur: [], finSale: [], shown: [] };
+
+const msg = (t) => { const x = document.getElementById('toast'); x.innerText = t; x.style.display='block'; setTimeout(()=>x.style.display='none', 3000); };
+
+function showLoading(show) {
+    document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+}
+
+function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-mode');
+    localStorage.setItem('m_theme', isLight ? 'light' : 'dark');
+}
+
+function applyTheme() {
+    if (localStorage.getItem('m_theme') === 'light') document.body.classList.add('light-mode');
+}
+
+function checkLogin() {
+    const s = sessionStorage.getItem('m_session');
+    if(s && CFG[s]) start(s);
+}
+
+function doLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('u').value.trim().toLowerCase(), p = document.getElementById('p').value;
+    if(CFG[u] && CFG[u].p === p) { 
+        sessionStorage.setItem('m_session', u);
+        start(u); 
+    } else alert('Invalid Credentials');
+}
+
+function start(u) {
+    user = u;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('nav-bar').style.display = 'flex';
+    document.getElementById('float-home').style.display = 'flex';
+    document.getElementById('brand-name').innerText = CFG[u].name;
+    
+    // Check if we just refreshed to return to a module
+    const savedApp = sessionStorage.getItem('m_app_target');
+    if(savedApp) {
+        sessionStorage.removeItem('m_app_target');
+        showApp(savedApp);
+    } else {
+        document.getElementById('main-menu').style.display = 'block';
+    }
+    loadAdminData();
+}
+
+function logout() { 
+    sessionStorage.clear();
+    location.reload(); 
+}
+
+// Fixed: Home button now triggers a full refresh to clear everything
+function showMenu() {
+    sessionStorage.removeItem('m_app_target');
+    location.reload(); 
+}
+
+function resetForm() {
+    ['date','amt','com','sl','item-input','qty','rate','name-input'].forEach(id => {
+        if(document.getElementById(id)) document.getElementById(id).value = '';
+    });
+    if(currentModule === 'ps') updateNextSerial();
+}
+
+function updateNextSerial() {
+    if(currentModule !== 'ps') return;
+    let relevantData = (mode === 'type1') ? [...cacheData.pur, ...cacheData.finPur] : [...cacheData.sale, ...cacheData.finSale];
+    let draftSerials = drafts.filter(d => d.type === mode).map(d => parseInt(d.sl) || 0);
+    let maxExisting = relevantData.length > 0 ? Math.max(...relevantData.map(i => parseInt(i.sl) || 0)) : 0;
+    let maxInDraft = draftSerials.length > 0 ? Math.max(...draftSerials) : 0;
+    document.getElementById('sl').value = Math.max(maxExisting, maxInDraft) + 1;
+}
+
+async function showApp(m) {
+    currentModule = m;
+    setType('type1');
+
+    document.getElementById('main-menu').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('cp-report-area').style.display = m === 'cp' ? 'block' : 'none';
+    document.getElementById('ps-report-area').style.display = m === 'ps' ? 'block' : 'none';
+    document.getElementById('fin-cp-area').style.display = m === 'cp' ? 'block' : 'none';
+    document.getElementById('fin-ps-area').style.display = m === 'ps' ? 'block' : 'none';
+    document.getElementById('sl-field').style.display = m === 'ps' ? 'block' : 'none';
+    document.getElementById('extra-fields').style.display = m === 'ps' ? 'block' : 'none';
+
+    showLoading(true);
+    await load();
+    showLoading(false);
+    tab('ent');
+    resetForm();
+}
+
+function tab(id) {
+    ['ent','rep','fin'].forEach(t => document.getElementById(t).style.display = t === id ? 'block' : 'none');
+    ['b1','b2','b3'].forEach((b,i) => document.getElementById(b).className = (['ent','rep','fin'][i] === id) ? 'btn-outline active' : 'btn-outline');
+}
+
+function setType(t) {
+    mode = t;
+    document.getElementById('tCol').classList.toggle('active', t === 'type1');
+    document.getElementById('tPay').classList.toggle('active', t === 'type2');
+    if(currentModule === 'ps') {
+        document.getElementById('tCol').innerText = "PURCHASE";
+        document.getElementById('tPay').innerText = "SALE";
+        updateNextSerial();
+    } else {
+        document.getElementById('tCol').innerText = "COLLECTION";
+        document.getElementById('tPay').innerText = "PAYMENT";
+    }
+}
+
+function calcPS() {
+    const q = parseFloat(document.getElementById('qty').value) || 0, r = parseFloat(document.getElementById('rate').value) || 0;
+    document.getElementById('amt').value = (q * r).toFixed(2);
+}
+
+function calcEditPS() {
+    const q = parseFloat(document.getElementById('e-qty').value) || 0, r = parseFloat(document.getElementById('e-rate').value) || 0;
+    document.getElementById('e-amt').value = (q * r).toFixed(2);
+}
+
+function add() {
+    const d = document.getElementById('date').value, ni = document.getElementById('name-input').value, a = document.getElementById('amt').value;
+    if(!d || !ni || !a) return msg("Fill required fields!");
+
+    const isValidParty = partyCache.some(p => p.name.toLowerCase() === ni.toLowerCase());
+    if(!isValidParty) return alert("Invalid Party! Select from list.");
+
+    let entry = { id: Date.now(), date: d, name: ni, amount: a, comment: document.getElementById('com').value, type: mode };
+
+    if(currentModule === 'ps') {
+        const itm = document.getElementById('item-input').value;
+        const isValidItem = itemCache.some(i => i.name.toLowerCase() === itm.toLowerCase());
+        if(!isValidItem) return alert("Invalid Item! Select from list.");
+
+        entry.sl = document.getElementById('sl').value;
+        entry.item = itm;
+        entry.qty = document.getElementById('qty').value;
+        entry.rate = document.getElementById('rate').value;
+    }
+
+    drafts.push(entry);
+    renderDrafts();
+    
+    ['amt','com','sl','item-input','qty','rate','name-input'].forEach(id => {
+        if(document.getElementById(id)) document.getElementById(id).value = '';
+    });
+    if(currentModule === 'ps') updateNextSerial();
+    document.getElementById('name-input').focus();
+}
+
+function renderDrafts() {
+    document.getElementById('d-list').innerHTML = drafts.map((i, idx) => `<div class="glass-card" style="margin-bottom:10px; padding:12px; font-size:12px; border-left:4px solid ${i.type==='type1'?'#10b981':'#ef4444'}"><div style="display:flex; justify-content:space-between;"><div><b>${i.name}</b><br><small>${i.date} | ${i.amount} ${i.sl ? '(SL:'+i.sl+')' : ''}</small></div><button onclick="drafts.splice(${idx},1); renderDrafts(); updateNextSerial();" style="color:var(--danger); background:none; border:none;">✖</button></div></div>`).join('');
+    document.getElementById('sync-btn').style.display = drafts.length ? 'block' : 'none';
+}
+
+async function sync() {
+    const db = CFG[user].db;
+    showLoading(true);
+    try {
+        for(let item of drafts) {
+            let path = currentModule === 'ps' ? (item.type === 'type1' ? '/purchase' : '/sale') : (item.type === 'type1' ? '/collection' : '/payment');
+            await fetch(`${db}${path}/${item.date}_${Date.now()}.json`, { method: 'PUT', body: JSON.stringify(item) });
+        }
+        drafts = []; renderDrafts(); msg("Synced!"); await load(); resetForm();
+    } catch(e) { alert("Sync Failed!"); }
+    showLoading(false);
+}
+
+async function load() {
+    if(!user) return;
+    const db = CFG[user].db;
+    try {
+        if(currentModule === 'cp') {
+            const [c, p, f] = await Promise.all([fetch(`${db}/collection.json`).then(r => r.json()), fetch(`${db}/payment.json`).then(r => r.json()), fetch(`${db}/final_cp.json`).then(r => r.json())]);
+            cacheData.cp = [...(c ? Object.entries(c).map(([id,v])=>({...v,id,path:'/collection'})) : []), ...(p ? Object.entries(p).map(([id,v])=>({...v,id,path:'/payment'})) : [])].sort((a,b)=>new Date(b.date)-new Date(a.date));
+            cacheData.finCP = f ? Object.entries(f).map(([id,v])=>({...v,id,path:'/final_cp'})).sort((a,b)=>new Date(b.date)-new Date(a.date)) : [];
+            updateWarning('cp', cacheData.cp); filterData('cp'); filterData('finCP');
+        } else {
+            const [pur, sale, fpur, fsale] = await Promise.all([fetch(`${db}/purchase.json`).then(r => r.json()), fetch(`${db}/sale.json`).then(r => r.json()), fetch(`${db}/final_pur.json`).then(r => r.json()), fetch(`${db}/final_sale.json`).then(r => r.json())]);
+            cacheData.pur = pur ? Object.entries(pur).map(([id,v])=>({...v,id,path:'/purchase'})).sort((a,b)=> b.sl - a.sl) : [];
+            cacheData.sale = sale ? Object.entries(sale).map(([id,v])=>({...v,id,path:'/sale'})).sort((a,b)=> b.sl - a.sl) : [];
+            cacheData.finPur = fpur ? Object.entries(fpur).map(([id,v])=>({...v,id,path:'/final_pur'})).sort((a,b)=> b.sl - a.sl) : [];
+            cacheData.finSale = fsale ? Object.entries(fsale).map(([id,v])=>({...v,id,path:'/final_sale'})).sort((a,b)=> b.sl - a.sl) : [];
+            updateWarning('pur', cacheData.pur); updateWarning('sale', cacheData.sale); filterData('pur'); filterData('sale'); filterData('finPur'); filterData('finSale'); updateNextSerial();
+        }
+    } catch(e) {}
+}
+
+function filterData(area) {
+    let from, to, search, listId, data;
+    if(area === 'cp') { from = 'f-cp-from'; to = 'f-cp-to'; search = 'f-cp-search'; listId = 'cp-list'; data = cacheData.cp; }
+    else if(area === 'pur') { from = 'f-pur-from'; to = 'f-pur-to'; search = 'f-pur-search'; listId = 'pur-list'; data = cacheData.pur; }
+    else if(area === 'sale') { from = 'f-sale-from'; to = 'f-sale-to'; search = 'f-sale-search'; listId = 'sale-list'; data = cacheData.sale; }
+    else if(area === 'finCP') { from = 'f-fcp-from'; to = 'f-fcp-to'; search = 'f-fcp-search'; listId = 'final-cp-list'; data = cacheData.finCP; }
+    else if(area === 'finPur') { from = 'f-fpur-from'; to = 'f-fpur-to'; search = 'f-fpur-search'; listId = 'final-pur-list'; data = cacheData.finPur; }
+    else if(area === 'finSale') { from = 'f-fsale-from'; to = 'f-fsale-to'; search = 'f-fsale-search'; listId = 'final-sale-list'; data = cacheData.finSale; }
+
+    const fVal = document.getElementById(from).value, tVal = document.getElementById(to).value, sVal = document.getElementById(search).value.toLowerCase();
+
+    if (!area.startsWith('fin') && !fVal && !tVal && !sVal) { renderTable(area, [], listId); return; }
+
+    const filtered = (data || []).filter(i => {
+        let matchDate = true;
+        if (fVal && tVal) { matchDate = (i.date >= fVal && i.date <= tVal); }
+        else if (fVal) { matchDate = (i.date === fVal); }
+        else if (tVal) { matchDate = (i.date === tVal); }
+        
+        const matchText = !sVal || Object.values(i).some(v => String(v).toLowerCase().includes(sVal));
+        return matchDate && matchText;
+    });
+    renderTable(area, filtered, listId);
+}
+
+function renderTable(area, data, tbodyId) {
+    const tbody = document.getElementById(tbodyId); if(!tbody) return;
+    
+    // Summary logic for normal CP
+    if(area === 'cp') {
+        let tc = 0, tp = 0; data.forEach(i => { if(i.path==='/collection') tc += parseFloat(i.amount); else tp += parseFloat(i.amount); });
+        document.getElementById('tot-col').innerText = tc.toFixed(2); document.getElementById('tot-pay').innerText = tp.toFixed(2);
+    }
+    
+    // UPDATED: Summary logic for Final CP
+    if(area === 'finCP') {
+        let ftc = 0, ftp = 0; 
+        data.forEach(i => { 
+            if(i.type === 'type1') ftc += parseFloat(i.amount); 
+            else ftp += parseFloat(i.amount); 
+        });
+        document.getElementById('tot-fcp-col').innerText = ftc.toFixed(2);
+        document.getElementById('tot-fcp-pay').innerText = ftp.toFixed(2);
+    }
+
+    tbody.innerHTML = data.map(i => {
+        if(area === 'cp') return `<tr><td>${i.date}</td><td>${i.name}</td><td style="color:var(--success)">${i.path==='/collection'?i.amount:'-'}</td><td style="color:var(--danger)">${i.path==='/payment'?i.amount:'-'}</td><td class="pdf-hide"><button class="act-btn" onclick="openEdit('${i.id}','${area}')">📝</button><button class="act-btn" onclick="askMoveToShown('${i.id}','${i.path}')">✅</button><button class="act-btn" onclick="askDel('${i.id}','${i.path}')">🗑️</button></td></tr>`;
+        if(area === 'pur' || area === 'sale') return `<tr><td>${i.sl}</td><td>${i.date}</td><td>${i.item}</td><td>${i.qty}</td><td>${i.rate}</td><td>${i.amount}</td><td>${i.name}</td><td class="pdf-hide"><button class="act-btn" onclick="openEdit('${i.id}','${area}')">📝</button><button class="act-btn" onclick="askMoveToShown('${i.id}','${i.path}')">✅</button><button class="act-btn" onclick="askDel('${i.id}','${i.path}')">🗑️</button></td></tr>`;
+        if(area === 'finCP') return `<tr><td>${i.date}</td><td>${i.name}</td><td>${i.type==='type1'?'COL':'PAY'}</td><td>${i.amount}</td><td>${i.comment || '-'}</td><td class="pdf-hide"><button class="act-btn" onclick="openEdit('${i.id}','${area}')">📝</button><button class="act-btn" onclick="askDel('${i.id}','/final_cp')">🗑️</button></td></tr>`;
+        if(area === 'finPur' || area === 'finSale') return `<tr><td>${i.sl}</td><td>${i.date}</td><td>${i.item}</td><td>${i.qty}</td><td>${i.rate}</td><td>${i.amount}</td><td>${i.name}</td><td class="pdf-hide"><button class="act-btn" onclick="openEdit('${i.id}','${area}')">📝</button><button class="act-btn" onclick="askDel('${i.id}','${i.path}')">🗑️</button></td></tr>`;
+        return '';
+    }).join('');
+}
+
+function updateWarning(type, data) {
+    const warnBox = document.getElementById(`warning-${type}`), spanBox = document.getElementById(`pending-dates-${type}`);
+    if (!warnBox || !spanBox || !data || !data.length) { if(warnBox) warnBox.style.display='none'; return; }
+    const dates = data.map(i => new Date(i.date)).sort((a, b) => a - b);
+    warnBox.style.display = 'flex';
+    spanBox.innerText = `${dates[0].toLocaleDateString('en-GB')} to ${dates[dates.length - 1].toLocaleDateString('en-GB')}`;
+}
+
+function openEdit(id, area) {
+    let i;
+    ['cp', 'pur', 'sale', 'finCP', 'finPur', 'finSale'].some(a => { i = cacheData[a].find(x => x.id === id); return i; });
+    if(!i) return;
+    document.getElementById('edit-id').value = id; document.getElementById('e-date').value = i.date;
+    document.getElementById('e-name-input').value = i.name; document.getElementById('e-amt').value = i.amount;
+    document.getElementById('e-com').value = i.comment || '';
+    const isPS = (i.path.includes('purchase') || i.path.includes('sale') || area.includes('Pur') || area.includes('Sale'));
+    document.getElementById('e-sl-group').style.display = isPS ? 'block' : 'none';
+    document.getElementById('e-ps-group').style.display = isPS ? 'block' : 'none';
+    if(isPS) { document.getElementById('e-sl').value = i.sl; document.getElementById('e-item').value = i.item; document.getElementById('e-qty').value = i.qty; document.getElementById('e-rate').value = i.rate; }
+    document.getElementById('edit-modal').style.display = 'flex';
+}
+
+async function saveEdit() {
+    const id = document.getElementById('edit-id').value, db = CFG[user].db;
+    let i = null, path = '';
+    ['cp', 'pur', 'sale', 'finCP', 'finPur', 'finSale'].forEach(area => { const found = cacheData[area].find(x => x.id === id); if(found) { i = found; path = found.path; } });
+    if(!i) return;
+    let updated = { date: document.getElementById('e-date').value, name: document.getElementById('e-name-input').value, amount: document.getElementById('e-amt').value, comment: document.getElementById('e-com').value, type: i.type };
+    if(path.includes('pur') || path.includes('sale') || path.includes('purchase')) { updated.sl = document.getElementById('e-sl').value; updated.item = document.getElementById('e-item').value; updated.qty = document.getElementById('e-qty').value; updated.rate = document.getElementById('e-rate').value; }
+    
+    showLoading(true);
+    await fetch(`${db}${path}/${id}.json`, { method: 'PATCH', body: JSON.stringify(updated) });
+    document.getElementById('edit-modal').style.display = 'none'; msg("Updated!"); await load();
+    showLoading(false);
+}
+
+function askDel(id, path) { deleteId = id; deletePath = path; document.getElementById('confirm-modal').style.display = 'flex'; document.getElementById('confirm-del-btn').onclick = confirmDel; }
+async function confirmDel() { 
+    showLoading(true);
+    await fetch(`${CFG[user].db}${deletePath}/${deleteId}.json`, { method: 'DELETE' }); closeConfirm(); msg("Deleted!"); await load(); 
+    showLoading(false);
+}
+function closeConfirm() { document.getElementById('confirm-modal').style.display = 'none'; }
+
+async function askMoveToShown(id, path) {
+    const db = CFG[user].db; 
+    showLoading(true);
+    const data = await fetch(`${db}${path}/${id}.json`).then(r => r.json());
+    if(data) {
+        await fetch(`${db}${path}_shown/${data.date}_${Date.now()}.json`, { method: 'PUT', body: JSON.stringify(data) });
+        await fetch(`${db}${path}/${id}.json`, { method: 'DELETE' });
+        msg("Moved to Shown!"); await load();
+    }
+    showLoading(false);
+}
+
+function openWipe(type, title) { wipeTarget = type; document.getElementById('wipe-title').innerText = "Wipe " + title + "?"; document.getElementById('wP').value = ""; document.getElementById('wipe-modal').style.display = 'flex'; }
+async function confirmWipe() {
+    if(document.getElementById('wP').value !== "sohan") return alert("Wrong Password");
+    let path = wipeTarget === 'cp' ? "/final_cp" : (wipeTarget === 'pur' ? "/final_pur" : "/final_sale");
+    showLoading(true);
+    await fetch(`${CFG[user].db}${path}.json`, { method: 'DELETE' });
+    document.getElementById('wipe-modal').style.display = 'none'; msg("Wiped!"); await load();
+    showLoading(false);
+}
+
+async function showShownData(type) {
+    currentShownType = type; const db = CFG[user].db;
+    showLoading(true);
+    if(type === 'cp') {
+        const [c, p] = await Promise.all([fetch(`${db}/collection_shown.json`).then(r => r.json()), fetch(`${db}/payment_shown.json`).then(r => r.json())]);
+        cacheData.shown = [...(c ? Object.entries(c).map(([id,v])=>({...v,id,orig:'collection'})) : []), ...(p ? Object.entries(p).map(([id,v])=>({...v,id,orig:'payment'})) : [])];
+    } else {
+        const data = await fetch(`${db}/${type === 'pur' ? "purchase" : "sale"}_shown.json`).then(r => r.json());
+        cacheData.shown = data ? Object.entries(data).map(([id,v])=>({...v,id,orig:type})) : [];
+    }
+    const head = document.getElementById('shown-head');
+    head.innerHTML = type !== 'cp' ? '<th>SL</th><th>DATE</th><th>ITEM</th><th>QTY</th><th>RATE</th><th>TOTAL</th><th>PARTY</th>' : '<th>DATE</th><th>NAME</th><th>AMOUNT</th>';
+    document.getElementById('shown-list').innerHTML = cacheData.shown.map(i => type !== 'cp' ? `<tr><td>${i.sl}</td><td>${i.date}</td><td>${i.item}</td><td>${i.qty}</td><td>${i.rate}</td><td>${i.amount}</td><td>${i.name}</td></tr>` : `<tr><td>${i.date}</td><td>${i.name}</td><td>${i.amount}</td></tr>`).join('');
+    document.getElementById('shown-modal').style.display = 'flex';
+    document.getElementById('final-submit-btn').onclick = submitToFinal;
+    showLoading(false);
+}
+
+async function submitToFinal() {
+    const db = CFG[user].db; if (!cacheData.shown.length) return msg("No data!");
+    showLoading(true);
+    for(let item of cacheData.shown) {
+        let entry = {...item}; const oid = entry.id, orig = entry.orig; delete entry.id; delete entry.orig;
+        let fPath = currentShownType === 'cp' ? "/final_cp" : (currentShownType === 'pur' ? "/final_pur" : "/final_sale");
+        await fetch(`${db}${fPath}/${entry.date}_${Date.now()}.json`, { method: 'PUT', body: JSON.stringify(entry) });
+        let dPath = currentShownType === 'cp' ? `/${orig}_shown` : `/${orig === 'pur' ? 'purchase' : 'sale'}_shown`;
+        await fetch(`${db}${dPath}/${oid}.json`, { method: 'DELETE' });
+    }
+    document.getElementById('shown-modal').style.display = 'none'; msg("Submitted!"); await load();
+    showLoading(false);
+}
+
+// IMPROVED PDF GENERATION FUNCTION
+function getPDF(areaId, fileName) {
+    const sourceTable = document.querySelector(`#${areaId} table`);
+    if (!sourceTable) return;
+    
+    // Create a clone of the table
+    const tableClone = sourceTable.cloneNode(true);
+    
+    // Remove action buttons and any scrolling restrictions
+    tableClone.querySelectorAll('.pdf-hide').forEach(n => n.remove());
+    tableClone.style.maxHeight = 'none';
+    tableClone.style.width = '100%';
+    
+    // Create a wrapper for PDF content
+    const pdfWrapper = document.createElement('div');
+    pdfWrapper.className = 'pdf-container';
+    
+    const title = fileName.replace(/_/g, ' ');
+    pdfWrapper.innerHTML = `
+        <div class="pdf-title">
+            <h1 style="margin:0; font-size:24px; color: #000; text-transform: uppercase;">${CFG[user].name}</h1>
+            <p style="margin:8px 0; font-weight:bold; color:#000; font-size:16px;">${title}</p>
+            <div style="display:flex; justify-content:space-between; font-size:11px; margin-top:10px;">
+                <span>Report Type: System Generated</span>
+                <span>Date: ${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString()}</span>
+            </div>
+        </div>
+    `;
+    pdfWrapper.appendChild(tableClone);
+    
+    // Add a footer to each page (via html2pdf features)
+    const opt = {
+        margin: [15, 10, 15, 10], // top, left, bottom, right
+        filename: fileName + '_' + new Date().getTime() + '.pdf',
+        image: { type: 'jpeg', quality: 1.0 },
+        html2canvas: { 
+            scale: 2, 
+            useCORS: true, 
+            logging: false,
+            letterRendering: true,
+            scrollY: 0 // Crucial: Start capturing from top
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+    
+    showLoading(true);
+    html2pdf().set(opt).from(pdfWrapper).save().then(() => {
+        showLoading(false);
+    }).catch(err => {
+        showLoading(false);
+        console.error("PDF Error:", err);
+    });
+}
+
+function switchAdmin(tab) {
+    document.getElementById('admin-p-area').style.display = tab === 'p' ? 'block' : 'none';
+    document.getElementById('admin-i-area').style.display = tab === 'i' ? 'block' : 'none';
+    document.getElementById('tab-p').classList.toggle('active', tab === 'p');
+    document.getElementById('tab-i').classList.toggle('active', tab === 'i');
+}
+
+async function loadAdminData() {
+    try {
+        const [p, i] = await Promise.all([
+            fetch("https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/parties.json").then(r => r.json()),
+            fetch("https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/items.json").then(r => r.json())
+        ]);
+        partyCache = p ? Object.entries(p).map(([id,v])=>({...v,id})).sort((a,b)=>a.name.localeCompare(b.name)) : [];
+        itemCache = i ? Object.entries(i).map(([id,v])=>({...v,id})).sort((a,b)=>a.name.localeCompare(b.name)) : [];
+        renderAdminLists();
+        setupAutocomplete('name-input', 'party-suggestions');
+        setupAutocomplete('item-input', 'item-suggestions');
+    } catch(e) { console.error("Admin data load error", e); }
+}
+
+function renderAdminLists() {
+    document.getElementById('party-list').innerHTML = partyCache.map(p => `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border);"><span>${p.name}</span><button onclick="deleteAdminData('parties','${p.id}')" style="color:var(--danger); background:none; border:none;">🗑️</button></div>`).join('');
+    document.getElementById('item-list').innerHTML = itemCache.map(i => `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border);"><span>${i.name}</span><button onclick="deleteAdminData('items','${i.id}')" style="color:var(--danger); background:none; border:none;">🗑️</button></div>`).join('');
+}
+
+async function addAdminData(path) {
+    const inputId = path === 'parties' ? 'admin-p-name' : 'admin-i-name';
+    const input = document.getElementById(inputId);
+    if(input.value) {
+        showLoading(true);
+        await fetch(`https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/${path}.json`, { method: 'POST', body: JSON.stringify({ name: input.value }) });
+        input.value = ''; await loadAdminData();
+        showLoading(false);
+    }
+}
+
+async function deleteAdminData(path, id) { 
+    showLoading(true);
+    await fetch(`https://musaab-tools-default-rtdb.asia-southeast1.firebasedatabase.app/${path}/${id}.json`, { method: 'DELETE' }); await loadAdminData(); 
+    showLoading(false);
+}
+
+function setupAutocomplete(inputId, suggestId) {
+    const input = document.getElementById(inputId), suggest = document.getElementById(suggestId);
+    let currentFocus = -1;
+
+    input.addEventListener('input', () => {
+        const val = input.value.toLowerCase(); currentFocus = -1;
+        if(!val) { suggest.style.display = 'none'; return; }
+        const activeCache = inputId === 'name-input' ? partyCache : itemCache;
+        const matches = activeCache.filter(p => p.name.toLowerCase().includes(val));
+        suggest.innerHTML = matches.map((p, idx) => `<div class="suggestion-item" onclick="selectSuggest('${inputId}','${suggestId}','${p.name.replace(/'/g, "\\'")}')">${p.name}</div>`).join('');
+        suggest.style.display = matches.length ? 'block' : 'none';
+    });
+
+    input.addEventListener('keydown', (e) => {
+        const items = suggest.getElementsByClassName('suggestion-item');
+        if (e.keyCode === 40) { currentFocus++; addActive(items); }
+        else if (e.keyCode === 38) { currentFocus--; addActive(items); }
+        else if (e.keyCode === 13 && currentFocus > -1) { if(items[currentFocus]) items[currentFocus].click(); e.preventDefault(); }
+    });
+
+    function addActive(items) {
+        if (!items.length) return; removeActive(items);
+        if (currentFocus >= items.length) currentFocus = 0; if (currentFocus < 0) currentFocus = items.length - 1;
+        items[currentFocus].classList.add("active"); items[currentFocus].scrollIntoView({ block: "nearest" });
+    }
+    function removeActive(items) { for (let i = 0; i < items.length; i++) items[i].classList.remove("active"); }
+}
+
+function selectSuggest(inpId, sugId, val) { document.getElementById(inpId).value = val; document.getElementById(sugId).style.display = 'none'; }
+document.addEventListener("click", (e) => { if (!e.target.classList.contains('suggestion-item')) document.querySelectorAll('.suggestions').forEach(s => s.style.display='none'); });
+function openAdmin() { document.getElementById('admin-modal').style.display = 'flex'; switchAdmin('p'); }
+</script>
+</body>
+</html>
